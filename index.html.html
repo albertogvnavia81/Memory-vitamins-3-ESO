@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Memory Nuticional 3º ESO Colegio Santo Domingo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-emerald-50">
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const NUTRIENTS = [
+      { id: "vitA", nombre: "Vitamina A", grupo: "Liposoluble", funcion: "Visión, piel y defensas", alimentos: ["Zanahoria", "Hígado", "Espinacas"], carencia: ["Ceguera nocturna", "Piel seca"] },
+      { id: "vitC", nombre: "Vitamina C", grupo: "Hidrosoluble", funcion: "Colágeno y antioxidante", alimentos: ["Naranja", "Kiwi", "Pimiento rojo"], carencia: ["Escorbuto", "Encías sangrantes"] },
+      { id: "vitD", nombre: "Vitamina D", grupo: "Liposoluble", funcion: "Huesos (absorción de Ca)", alimentos: ["Sol", "Salmón", "Huevo"], carencia: ["Raquitismo", "Osteomalacia"] },
+      { id: "vitE", nombre: "Vitamina E", grupo: "Liposoluble", funcion: "Antioxidante celular", alimentos: ["Aceites vegetales", "Frutos secos"], carencia: ["Debilidad muscular"] },
+      { id: "vitK", nombre: "Vitamina K", grupo: "Liposoluble", funcion: "Coagulación de la sangre", alimentos: ["Verduras de hoja verde", "Brócoli"], carencia: ["Sangrados fáciles"] },
+      { id: "vitB1", nombre: "Vitamina B1 (Tiamina)", grupo: "Hidrosoluble", funcion: "Metabolismo energético", alimentos: ["Cereales integrales", "Legumbres"], carencia: ["Beri-beri", "Fatiga"] },
+      { id: "vitB2", nombre: "Vitamina B2 (Riboflavina)", grupo: "Hidrosoluble", funcion: "Metabolismo y piel", alimentos: ["Lácteos", "Huevos"], carencia: ["Queilitis", "Estomatitis"] },
+      { id: "vitB3", nombre: "Vitamina B3 (Niacina)", grupo: "Hidrosoluble", funcion: "Energía y piel", alimentos: ["Carnes magras", "Atún", "Cacahuete"], carencia: ["Pelagra (3D): dermatitis, diarrea, demencia"] },
+      { id: "vitB6", nombre: "Vitamina B6 (Piridoxina)", grupo: "Hidrosoluble", funcion: "Metabolismo de aminoácidos", alimentos: ["Plátano", "Pollo", "Patata"], carencia: ["Anemia", "Neuropatía"] },
+      { id: "vitB9", nombre: "Ácido fólico (B9)", grupo: "Hidrosoluble", funcion: "Síntesis de ADN", alimentos: ["Verduras verdes", "Legumbres"], carencia: ["Anemia megaloblástica"] },
+      { id: "vitB12", nombre: "Vitamina B12", grupo: "Hidrosoluble", funcion: "Glóbulos rojos y sistema nervioso", alimentos: ["Carnes", "Pescado", "Lácteos"], carencia: ["Anemia perniciosa", "Hormigueos"] },
+      { id: "Ca", nombre: "Calcio", grupo: "Mineral", funcion: "Huesos, dientes y contracción muscular", alimentos: ["Lácteos", "Sardinas con espina", "Almendras"], carencia: ["Osteoporosis", "Calambres"] },
+      { id: "Fe", nombre: "Hierro", grupo: "Mineral", funcion: "Transporte de oxígeno (hemoglobina)", alimentos: ["Carne roja", "Lentejas", "Espinacas"], carencia: ["Anemia ferropénica", "Cansancio"] },
+      { id: "I", nombre: "Yodo", grupo: "Mineral", funcion: "Hormonas tiroideas", alimentos: ["Sal yodada", "Pescados", "Algas"], carencia: ["Bocio", "Hipotiroidismo"] },
+      { id: "Mg", nombre: "Magnesio", grupo: "Mineral", funcion: "Contracción muscular y nervios", alimentos: ["Frutos secos", "Cacao", "Verduras verdes"], carencia: ["Temblores", "Calambres"] },
+      { id: "K", nombre: "Potasio", grupo: "Mineral", funcion: "Impulso nervioso y equilibrio hídrico", alimentos: ["Plátano", "Patata", "Legumbres"], carencia: ["Debilidad", "Arritmias"] },
+      { id: "Zn", nombre: "Zinc", grupo: "Mineral", funcion: "Inmunidad y cicatrización", alimentos: ["Marisco", "Carne", "Pipas de calabaza"], carencia: ["Cicatrización lenta", "Infecciones"] },
+    ];
+
+    const THEMES = { brocoli: "🥦", zanahoria: "🥕", carne: "🍖", pescado: "🐟", huevos: "🥚" };
+
+    function playMatchSound() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const notes = [523.25, 659.25, 783.99];
+      let t = ctx.currentTime;
+      notes.forEach((freq) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.frequency.value = freq;
+        o.type = "sine";
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.18, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+        o.connect(g).connect(ctx.destination);
+        o.start(t);
+        o.stop(t + 0.26);
+        t += 0.12;
+      });
+      setTimeout(() => ctx.close && ctx.close(), 1000);
+    }
+
+    const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    function buildDeck(nutrients, modo, themeIcon) {
+      const deck = nutrients.flatMap((n) => {
+        const dato = modo === "alimentos" ? pickOne(n.alimentos) : pickOne(n.carencia);
+        const matchId = `${n.id}-${modo}`;
+        const cardNutriente = { id: `${matchId}-N`, tipo: "nutriente", matchId, titulo: n.nombre, subtitulo: `${n.grupo} · ${n.funcion}`, icono: "🧪" };
+        const cardDato = { id: `${matchId}-D`, tipo: "dato", matchId, titulo: dato, subtitulo: modo === "alimentos" ? "Fuente alimentaria" : "Síntoma de carencia", icono: modo === "alimentos" ? themeIcon : "⚠️" };
+        return [cardNutriente, cardDato];
+      });
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function useGameState({ totalPairs, modo, theme }) {
+      const [deck, setDeck] = useState([]);
+      const [flipped, setFlipped] = useState([]);
+      const [matched, setMatched] = useState(new Set());
+      const [moves, setMoves] = useState(0);
+      const [locked, setLocked] = useState(false);
+      const themeIcon = THEMES[theme] || THEMES.zanahoria;
+
+      useEffect(() => {
+        const pool = [...NUTRIENTS];
+        const n = Math.min(totalPairs, pool.length);
+        const selection = pool.sort(() => Math.random() - 0.5).slice(0, n);
+        const newDeck = buildDeck(selection, modo, themeIcon);
+        setDeck(newDeck);
+        setFlipped([]);
+        setMatched(new Set());
+        setMoves(0);
+        setLocked(false);
+      }, [totalPairs, modo, theme]);
+
+      const onFlip = (cardId) => {
+        if (locked) return;
+        if (flipped.includes(cardId)) return;
+        const thisCard = deck.find((c) => c.id === cardId);
+        if (!thisCard) return;
+        if (matched.has(thisCard.matchId)) return;
+
+        const newFlipped = [...flipped, cardId];
+        setFlipped(newFlipped);
+
+        if (newFlipped.length === 2) {
+          setLocked(true);
+          setMoves((m) => m + 1);
+          const [a, b] = newFlipped.map((id) => deck.find((c) => c.id === id));
+          if (a && b && a.matchId === b.matchId && a.id !== b.id) {
+            setTimeout(() => {
+              setMatched((prev) => {
+                const next = new Set(prev);
+                next.add(a.matchId);
+                return next;
+              });
+              setFlipped([]);
+              setLocked(false);
+              playMatchSound();
+            }, 500);
+          } else {
+            setTimeout(() => {
+              setFlipped([]);
+              setLocked(false);
+            }, 900);
+          }
+        } else if (newFlipped.length > 2) {
+          setFlipped([cardId]);
+        }
+      };
+
+      const reset = () => {
+        setFlipped([]);
+        setMatched(new Set());
+        setMoves(0);
+        setLocked(false);
+        const pool = [...NUTRIENTS].sort(() => Math.random() - 0.5).slice(0, Math.min(totalPairs, NUTRIENTS.length));
+        setDeck(buildDeck(pool, modo, themeIcon));
+      };
+
+      const allMatched = matched.size * 2 === deck.length && deck.length > 0;
+      return { deck, flipped, matched, moves, onFlip, reset, allMatched };
+    }
+
+    function Card({ card, flipped, matched, onClick }) {
+      const isFaceUp = flipped || matched;
+      return (
+        <button onClick={onClick} className="relative w-full aspect-[3/4] select-none [perspective:1000px]" disabled={matched} aria-label={card.titulo}>
+          <div className={"absolute inset-0 rounded-2xl shadow-lg transition-transform duration-300 [transform-style:preserve-3d] " + (isFaceUp ? "[transform:rotateY(180deg)]" : "")}>
+            <div className="absolute inset-0 bg-emerald-700 text-white rounded-2xl grid place-content-center [backface-visibility:hidden] border border-emerald-800">
+              <div className="text-4xl">🧠</div>
+            </div>
+            <div className="absolute inset-0 bg-white rounded-2xl p-3 grid place-content-center text-center [transform:rotateY(180deg)] [backface-visibility:hidden] border border-emerald-200">
+              <div className="text-3xl mb-2">{card.icono}</div>
+              <div className="font-semibold leading-tight">{card.titulo}</div>
+              <div className="text-xs text-slate-600 mt-1">{card.subtitulo}</div>
+            </div>
+          </div>
+        </button>
+      );
+    }
+
+    function App() {
+      const [modo, setModo] = useState("alimentos");
+      const [pairs, setPairs] = useState(10);
+      const [theme, setTheme] = useState("zanahoria");
+      const { deck, flipped, matched, moves, onFlip, reset, allMatched } = useGameState({ totalPairs: pairs, modo, theme });
+
+      return (
+        <div className="min-h-screen w-full bg-gradient-to-b from-emerald-50 to-white p-4 md:p-8">
+          <div className="max-w-6xl mx-auto">
+            <header className="mb-6 md:mb-8">
+              <h1 className="text-2xl md:text-4xl font-bold tracking-tight">Memory Nuticional 3º ESO Colegio Santo Domingo</h1>
+              <p className="text-slate-600 mt-2 max-w-2xl">
+                Empareja cada <span className="font-semibold">nutriente</span> con su {modo === "alimentos" ? <span className="font-semibold">fuente alimentaria</span> : <span className="font-semibold">síntoma de carencia</span>}. Sonará una música breve cuando aciertes una pareja.
+              </p>
+            </header>
+
+            <div className="flex flex-col md:flex-row gap-3 md:items-end mb-6">
+              <div className="flex flex-col">
+                <label className="text-sm text-slate-600 mb-1">Modo</label>
+                <select className="rounded-xl border px-3 py-2 bg-white" value={modo} onChange={(e) => setModo(e.target.value)}>
+                  <option value="alimentos">Emparejar con alimentos</option>
+                  <option value="sintomas">Emparejar con síntomas</option>
+                </select>
+              </div>
+              <div className="flex flex-col">
+                <label className="text-sm text-slate-600 mb-1">Tema de iconos</label>
+                <select className="rounded-xl border px-3 py-2 bg-white" value={theme} onChange={(e) => setTheme(e.target.value)}>
+                  <option value="zanahoria">🥕 Zanahoria</option>
+                  <option value="carne">🍖 Carne</option>
+                  <option value="pescado">🐟 Pescado</option>
+                  <option value="huevos">🥚 Huevos</option>
+                  <option value="brocoli">🥦 Brócoli</option>
+                </select>
+              </div>
+              <div className="flex flex-col">
+                <label className="text-sm text-slate-600 mb-1">N.º de parejas</label>
+                <input type="number" min={4} max={NUTRIENTS.length} value={pairs} onChange={(e) => {
+                  const v = Number(e.target.value) || 4;
+                  const clamped = Math.max(4, Math.min(NUTRIENTS.length, v));
+                  setPairs(clamped);
+                }} className="rounded-xl border px-3 py-2 bg-white w-36" />
+                <span className="text-xs text-slate-500 mt-1">Máximo {NUTRIENTS.length}</span>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={reset} className="rounded-xl px-4 py-2 bg-emerald-600 text-white font-medium shadow hover:brightness-95">Reiniciar</button>
+              </div>
+              <div className="ml-auto flex gap-4 text-sm">
+                <div className="px-3 py-2 rounded-xl bg-white border">Movimientos: <span className="font-semibold">{moves}</span></div>
+                <div className="px-3 py-2 rounded-xl bg-white border">Parejas: <span className="font-semibold">{matched.size}</span>/{Math.floor(deck.length / 2)}</div>
+              </div>
+            </div>
+
+            <main className="grid gap-3 md:gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))" }}>
+              {deck.map((card) => {
+                const isFlipped = flipped.includes(card.id);
+                const isMatched = matched.has(card.matchId);
+                return <Card key={card.id} card={card} flipped={isFlipped} matched={isMatched} onClick={() => onFlip(card.id)} />;
+              })}
+            </main>
+
+            {allMatched && (
+              <div className="mt-6 p-4 rounded-2xl border bg-emerald-50 text-emerald-900">
+                <div className="text-lg font-semibold">¡Tablero completado! 🎉</div>
+                <div className="text-sm">Movimientos totales: {moves}. Cambia parámetros o reinicia para jugar de nuevo.</div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
